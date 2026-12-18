@@ -41,19 +41,19 @@ app.post('/api/webhooks/:id/:token', async r => {
 	const webhook = new WebhookGenerator()
 	const embed = new EmbedGenerator().setTitle(i18n.unknown)
 	const component = new ComponentGenerator()
-	// Additional images go into extra embeds that share the note URL,
-	// which Discord renders as a single image gallery.
+	// Images go into extra embeds that share the note URL, which Discord
+	// renders as a single image gallery. Keeping them out of the main embed
+	// lets the title stay unlinked; the only note link is "Open in browser"
+	// at the end of the description.
 	const imageEmbeds: EmbedGenerator[] = []
 
 	const applyNote = (note: Note, color: number, title: string) => {
 		const { url, description, imageUrls } = buildNoteContent(payload.server, note, i18n)
 		embed.setColor(color)
 		embed.setTitle(title)
-		embed.setUrl(url)
 		embed.setDescription(description)
 		embed.setMisskeyUser(note.user, payload.server)
-		if (imageUrls.length > 0) embed.setImage(imageUrls[0])
-		for (const imageUrl of imageUrls.slice(1)) {
+		for (const imageUrl of imageUrls) {
 			imageEmbeds.push(new EmbedGenerator().setColor(color).setUrl(url).setImage(imageUrl))
 		}
 	}
