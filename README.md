@@ -103,6 +103,23 @@ Misskeyのユーザー(またはサーバー)アイコンをDiscordのユーザ�
 - Key: `overrideWebhookUser`
 - Value: (任意)
 
+## 更新方法
+CloudflareのWorkers BuildsとGit連携している場合は、`master`ブランチへpush（マージ）するだけで自動的にビルド・デプロイされます。  
+連携時の設定は以下のとおりです。
+
+- Git branch: `master` (デフォルトの`main`ではないので注意)
+- Build command: 空欄 (依存関係はロックファイルを見て自動インストールされます)
+- Deploy command: `npx wrangler deploy` (デフォルトのまま)
+
+手動でデプロイする場合は、リポジトリをcloneして以下のコマンドを実行します。  
+`wrangler.toml`のWorker名とKVの紐付けが使われるため、KVの中身や設定はそのまま引き継がれます。
+
+```bash
+pnpm install
+pnpm exec wrangler login
+pnpm run deploy
+```
+
 ## マイグレーション
 ### v1.0.0 -> v2.0.0
 - KVの`discordWebhookUrl`は使用されなくなりました  
