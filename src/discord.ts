@@ -53,13 +53,16 @@ export class WebhookGenerator {
 	}
 
 	async send(channelId: string, token: string) {
-		await fetch(`https://discord.com/api/webhooks/${channelId}/${token}`, {
+		const response = await fetch(`https://discord.com/api/webhooks/${channelId}/${token}`, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json'
 			},
 			body: JSON.stringify(this.toJSON())
 		})
+		if (!response.ok) {
+			throw new Error(`Discord webhook failed with status ${response.status}: ${await response.text()}`)
+		}
 	}
 }
 
@@ -135,9 +138,10 @@ export class EmbedGenerator {
 		return this
 	}
 
-	setMisskeyUser(user: MisskeyUser) {
+	setMisskeyUser(user: MisskeyUser, server?: string) {
 		this.author = {
 			name: user.name ?? user.username,
+			url: server ? `${server.replace(/\/$/, '')}/@${user.username}${user.host ? `@${user.host}` : ''}` : undefined,
 			icon_url: user.avatarUrl ?? undefined
 		}
 		return this
