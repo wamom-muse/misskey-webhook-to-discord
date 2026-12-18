@@ -1,4 +1,5 @@
-import type { User } from 'misskey-js/entities.js'
+import type { DriveFile, Note, User } from 'misskey-js/entities.js'
+import type { Lang } from './i18n'
 
 export function error(message: string) {
 	return {
@@ -24,6 +25,80 @@ export function getUsername(server: string, user: User, link = true) {
 	}
 
 	return user.name ?? user.username
+}
+
+// Discord groups up to 4 embeds that share the same URL into one image
+// gallery, so at most 4 images are embedded and the rest are linked.
+export const MAX_EMBED_IMAGES = 4
+
+// Discord rejects embeds whose description exceeds 4096 characters.
+const EMBED_DESCRIPTION_LIMIT = 4096
+
+const EMBEDDABLE_IMAGE_TYPES = new Set([
+	'image/png',
+	'image/jpeg',
+	'image/gif',
+	'image/webp',
+	'image/apng',
+])
+
+export function getNoteUrl(server: string, note: Note) {
+	// Remote notes carry the URL of the origin instance.
+	if (note.url) return note.url
+	return `${server.replace(/\/$/, '')}/notes/${note.id}`
+}
+
+function escapeLinkText(text: string) {
+	return text.replace(/\s+/g, ' ').replace(/([[\]])/g, '\\$1').slice(0, 100)
+}
+
+export type NoteContent = {
+	url: string
+	description: string
+	imageUrls: string[]
+}
+
+/**
+ * Build the Discord embed content for a note: its text, attached images
+ * (up to MAX_EMBED_IMAGES) and links for everything that is not embedded.
+ * Sensitive files are never embedded, only linked.
+ */
+export function buildNoteContent(server: string, note: Note, i18n: Lang): NoteContent {
+	// A pure renote carries no text or files of its own; show the original.
+	const target = (note.renote != null && !note.text && !(note.files?.length)) ? note.renote : note
+	const isPureRenote = target !== note
+	const url = getNoteUrl(server, target)
+
+	const imageUrls: string[] = []
+	const attachmentLinks: string[] = []
+	for (const file of target.files ?? []) {
+		if (isEmbeddableImage(file) && imageUrls.length < MAX_EMBED_IMAGES) {
+			imageUrls.push(file.url)
+		} else {
+			const label = file.isSensitive ? i18n.sensitiveAttachment : i18n.attachment
+			attachmentLinks.push(`[${label}: ${escapeLinkText(file.name)}](${file.url})`)
+		}
+	}
+
+	const header: string[] = []
+	if (target.cw) header.push(`⚠ CW: ${target.cw}`)
+	if (isPureRenote) header.push(`${i18n.renotedFrom}: ${getUsername(server, target.user)}`)
+
+	const footer = [...attachmentLinks, `[${i18n.openInBrowser}](${url})`].join('\n')
+
+	const fixedLength = [...header, footer].join('\n\n').length
+	const textBudget = EMBED_DESCRIPTION_LIMIT - fixedLength - (header.length > 0 ? 2 : 0) - 2
+	let text = target.text ?? ''
+	if (text.length > textBudget) {
+		text = `${text.slice(0, Math.max(0, textBudget - 1))}…`
+	}
+
+	const description = [...header, ...(text ? [text] : []), footer].join('\n\n')
+	return { url, description, imageUrls }
+}
+
+function isEmbeddableImage(file: DriveFile) {
+	return !file.isSensitive && EMBEDDABLE_IMAGE_TYPES.has(file.type)
 }
 
 export async function misskeyApi<T>(server: string, endpoint: string, payload?: Record<string, unknown>, ignoreCache = false) {

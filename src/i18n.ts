@@ -23,9 +23,15 @@ const en_us = {
 	assignee: 'Assignee',
 	userCreated: 'User created',
 	userCreatedDescription: (username: string) => `User created: ${username}`,
+	openInBrowser: 'Open in browser',
+	attachment: 'Attachment',
+	sensitiveAttachment: 'Sensitive attachment',
+	renotedFrom: 'Renoted from',
 }
 
 type BaseLang = typeof en_us
+
+export type Lang = BaseLang
 
 const ja_jp = {
 	unknown: '不明',
@@ -52,6 +58,10 @@ const ja_jp = {
 	assignee: 'モデレーター',
 	userCreated: 'ユーザーが作成されました',
 	userCreatedDescription: (username: string) => `ユーザーが作成されました: ${username}`,
+	openInBrowser: 'ブラウザで開く',
+	attachment: '添付ファイル',
+	sensitiveAttachment: 'センシティブな添付ファイル',
+	renotedFrom: 'Renote元',
 } satisfies BaseLang
 
 const availableLangs = {
