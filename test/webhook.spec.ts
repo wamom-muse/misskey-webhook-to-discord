@@ -66,14 +66,18 @@ describe('POST /api/webhooks/:id/:token', () => {
 		const response = await postWebhook('/api/webhooks/123/token')
 
 		expect(response.status).toBe(200)
-		expect(discordBody.embeds).toHaveLength(2)
-		expect(discordBody.embeds[0].url).toBe('https://misskey.example.com/notes/note1')
-		expect(discordBody.embeds[0].image).toEqual({ url: 'https://files.example.com/a.png' })
+		expect(discordBody.embeds).toHaveLength(3)
+		// The title is not a link; the only note link is "ブラウザで開く".
+		expect(discordBody.embeds[0].title).toBe('ノートを投稿しました')
+		expect(discordBody.embeds[0].url).toBeUndefined()
+		expect(discordBody.embeds[0].image).toBeUndefined()
 		expect(discordBody.embeds[0].description).toContain('[ブラウザで開く](https://misskey.example.com/notes/note1)')
 		expect(discordBody.embeds[0].author.url).toBe('https://misskey.example.com/@alice')
-		// Extra images share the note URL so Discord groups them into a gallery.
+		// Images share the note URL so Discord groups them into a gallery.
 		expect(discordBody.embeds[1].url).toBe('https://misskey.example.com/notes/note1')
-		expect(discordBody.embeds[1].image).toEqual({ url: 'https://files.example.com/b.png' })
+		expect(discordBody.embeds[1].image).toEqual({ url: 'https://files.example.com/a.png' })
+		expect(discordBody.embeds[2].url).toBe('https://misskey.example.com/notes/note1')
+		expect(discordBody.embeds[2].image).toEqual({ url: 'https://files.example.com/b.png' })
 	})
 
 	it('forwards thread_id so the message goes to the thread', async () => {
