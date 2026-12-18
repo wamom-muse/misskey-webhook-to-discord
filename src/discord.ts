@@ -52,8 +52,11 @@ export class WebhookGenerator {
 		}
 	}
 
-	async send(channelId: string, token: string) {
-		const response = await fetch(`https://discord.com/api/webhooks/${channelId}/${token}`, {
+	async send(channelId: string, token: string, threadId?: string) {
+		const url = new URL(`https://discord.com/api/webhooks/${channelId}/${token}`)
+		// Without thread_id the message lands in the parent channel, not the thread.
+		if (threadId) url.searchParams.set('thread_id', threadId)
+		const response = await fetch(url, {
 			method: 'POST',
 			headers: {
 				'Content-Type': 'application/json'
