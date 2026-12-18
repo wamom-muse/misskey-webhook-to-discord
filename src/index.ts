@@ -28,6 +28,13 @@ app.post('/api/webhooks/:id/:token', async r => {
 	const token = r.req.param('token')
 	if (!token) return r.json(error('Token is required'), 400)
 
+	// Discord webhook URLs for a thread carry ?thread_id=...; forward it so
+	// the message goes to the thread instead of the parent channel.
+	const threadId = r.req.query('thread_id')
+	if (threadId != null && !/^\d+$/.test(threadId)) {
+		return r.json(error('Invalid thread_id'), 400)
+	}
+
 	const i18n = getLang(kv.lang)
 
 	const payload = await r.req.json<MisskeyWebhookPayload>()
@@ -164,7 +171,7 @@ app.post('/api/webhooks/:id/:token', async r => {
 	}
 
 	try {
-		await webhook.send(channelId, token)
+		await webhook.send(channelId, token, threadId)
 	} catch (e) {
 		console.error(e)
 		return r.json(error('Failed to send webhook. Please check the channel ID and secret.'), 500)

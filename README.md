@@ -68,6 +68,9 @@ Discordの任意のチャンネルで作成したWebhookURLの`https://discord.c
 > WorkerのURLが <https://misskey-webhook-to-discord.example.workers.dev> だった場合は、以下のようなURLになります  
 > <https://misskey-webhook-to-discord.example.workers.dev/api/webhooks/1234567890123456789/0L_DoZjEduE_3ZI_p5VKjJ56Tq8_uFQQACWneiyCe1YYaCW3GJwxJIJ9FnXN1yUjNfga>
 
+スレッドに投稿したい場合は、DiscordのWebhookURLの末尾に付いている `?thread_id=...` をそのまま残してください。  
+(例: <https://misskey-webhook-to-discord.example.workers.dev/api/webhooks/1234567890123456789/0L_DoZjEduE_3ZI_p5VKjJ56Tq8_uFQQACWneiyCe1YYaCW3GJwxJIJ9FnXN1yUjNfga?thread_id=9876543210987654321>)
+
 #### シークレット
 先程設定したシークレット  
 (シークレットを設定していない場合は空欄でOK)
