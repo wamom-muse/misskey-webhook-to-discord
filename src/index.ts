@@ -2,8 +2,8 @@ import { Hono } from 'hono'
 import { getLang } from './i18n'
 import { getKV } from './kv'
 import { WebhookGenerator, EmbedGenerator, ComponentGenerator } from './discord'
-import { error, misskeyApi, getUserText, getUsername } from './utils'
-import type { MetaLite, User } from 'misskey-js/entities.js'
+import { error, misskeyApi, getUserText, getUsername, buildNoteContent } from './utils'
+import type { MetaLite, Note, User } from 'misskey-js/entities.js'
 import type { MisskeyWebhookPayload } from './types'
 
 type Bindings = {
@@ -34,37 +34,41 @@ app.post('/api/webhooks/:id/:token', async r => {
 	const webhook = new WebhookGenerator()
 	const embed = new EmbedGenerator().setTitle(i18n.unknown)
 	const component = new ComponentGenerator()
+	// Additional images go into extra embeds that share the note URL,
+	// which Discord renders as a single image gallery.
+	const imageEmbeds: EmbedGenerator[] = []
+
+	const applyNote = (note: Note, color: number, title: string) => {
+		const { url, description, imageUrls } = buildNoteContent(payload.server, note, i18n)
+		embed.setColor(color)
+		embed.setTitle(title)
+		embed.setUrl(url)
+		embed.setDescription(description)
+		embed.setMisskeyUser(note.user, payload.server)
+		if (imageUrls.length > 0) embed.setImage(imageUrls[0])
+		for (const imageUrl of imageUrls.slice(1)) {
+			imageEmbeds.push(new EmbedGenerator().setColor(color).setUrl(url).setImage(imageUrl))
+		}
+	}
 
 	switch (payload.type) {
 		case 'note': {
-			embed.setColor(0x007aff)
-			embed.setTitle(i18n.note)
-			embed.setDescription(payload.body.note.text)
-			embed.setMisskeyUser(payload.body.note.user)
+			applyNote(payload.body.note, 0x007aff, i18n.note)
 			break
 		}
 
 		case 'reply': {
-			embed.setColor(0x007aff)
-			embed.setTitle(i18n.reply)
-			embed.setDescription(payload.body.note.text)
-			embed.setMisskeyUser(payload.body.note.user)
+			applyNote(payload.body.note, 0x007aff, i18n.reply)
 			break
 		}
 
 		case 'renote': {
-			embed.setColor(0x36d298)
-			embed.setTitle(i18n.renote)
-			embed.setDescription(payload.body.note.text)
-			embed.setMisskeyUser(payload.body.note.user)
+			applyNote(payload.body.note, 0x36d298, i18n.renote)
 			break
 		}
 
 		case 'mention': {
-			embed.setColor(0x88a6b7)
-			embed.setTitle(i18n.mention)
-			embed.setDescription(payload.body.note.text)
-			embed.setMisskeyUser(payload.body.note.user)
+			applyNote(payload.body.note, 0x88a6b7, i18n.mention)
 			break
 		}
 
@@ -72,7 +76,7 @@ app.post('/api/webhooks/:id/:token', async r => {
 			embed.setColor(0xcb9a11)
 			embed.setTitle(i18n.unfollowed)
 			embed.setDescription(i18n.unfollowedDescription(getUsername(payload.server, payload.body.user)))
-			embed.setMisskeyUser(payload.body.user)
+			embed.setMisskeyUser(payload.body.user, payload.server)
 			break
 		}
 
@@ -80,7 +84,7 @@ app.post('/api/webhooks/:id/:token', async r => {
 			embed.setColor(0x36aed2)
 			embed.setTitle(i18n.follow)
 			embed.setDescription(i18n.followDescription(getUsername(payload.server, payload.body.user)))
-			embed.setMisskeyUser(payload.body.user)
+			embed.setMisskeyUser(payload.body.user, payload.server)
 			break
 		}
 
@@ -88,7 +92,7 @@ app.post('/api/webhooks/:id/:token', async r => {
 			embed.setColor(0x36aed2)
 			embed.setTitle(i18n.followed)
 			embed.setDescription(i18n.followedDescription(getUsername(payload.server, payload.body.user)))
-			embed.setMisskeyUser(payload.body.user)
+			embed.setMisskeyUser(payload.body.user, payload.server)
 			break
 		}
 
@@ -145,6 +149,7 @@ app.post('/api/webhooks/:id/:token', async r => {
 	})
 
 	webhook.addEmbed(embed)
+	for (const imageEmbed of imageEmbeds) webhook.addEmbed(imageEmbed)
 	webhook.addComponent(component)
 
 	if (kv.overrideWebhookUser) {
